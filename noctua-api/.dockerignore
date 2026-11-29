@@ -1,0 +1,42 @@
+# Contexto de construcción de las imágenes app, horizon, scheduler y lab-target
+# (docker-compose.yml: context ./noctua-api, dockerfile ../Dockerfile).
+# Docker no lee .gitignore: todo lo que no se excluya aquí entra en la imagen.
+# Origen: criterio C1 de la definición de cierre del Sprint 1 de ARYA
+# (activedefense-lab/umbra, docs/sprint-1/cierre.md).
+
+# 1. Secretos: nunca dentro de una imagen.
+#    Los .env se leen en ejecución desde el volumen ./noctua-api montado
+#    en /var/www/html, no desde la imagen.
+**/.env
+**/.env.*
+**/auth.json
+storage/*.key
+
+# 2. Datos generados en ejecución (pueden contener secretos o datos personales).
+#    Se conservan los .gitignore de cada carpeta para que existan los
+#    directorios que Laravel necesita.
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+storage/app/private/*
+storage/app/public/*
+storage/pail
+database/*.sqlite*
+bootstrap/cache/*
+!storage/**/.gitignore
+!bootstrap/cache/.gitignore
+
+# 3. Dependencias y artefactos que se regeneran.
+#    La imagen instala vendor/ con composer install a partir de composer.lock.
+vendor
+node_modules
+public/build
+public/hot
+public/storage
+
+# 4. Control de versiones y cachés locales.
+.git
+.phpunit.result.cache
+.phpunit.cache
