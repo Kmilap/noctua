@@ -63,6 +63,31 @@ class ConnectivityCheckTest extends TestCase
         $res->assertStatus(200)->assertJsonStructure(['host', 'exit_code', 'output']);
     }
 
+    /*
+     | Contencion minima, comprobacion 2 (umbra, docs/sprint-1/cierre.md, C4):
+     | control positivo de la ruta vulnerable. Con la decision "permitir" (sin
+     | que ARYA intervenga), la misma carga que usan las pruebas de punta a punta
+     | SI alcanza Process::fromShellCommandline y crea el marcador. Orden inocua
+     | (touch) en el directorio temporal, marcador unico y borrado al final.
+     */
+    public function test_c4_ruta_vulnerable_ejecuta_la_carga_sin_arya(): void
+    {
+        Http::fake(['framework-fake/*' => Http::response(['accion' => 'permitir', 'respuesta' => '', 'sesion_id' => null], 200)]);
+        $this->registrarRutaLab();
+        $marcador = sys_get_temp_dir().'/arya-c4-ruta-'.bin2hex(random_bytes(8));
+        $this->assertFileDoesNotExist($marcador);
+
+        try {
+            $res = $this->postJson('/api/lab/connectivity-check', ['host' => "127.0.0.1;touch {$marcador}"]);
+
+            $res->assertStatus(200)->assertJsonStructure(['host', 'exit_code', 'output']);
+            $this->assertFileExists($marcador, 'la carga no se ejecuto: el control positivo no es valido');
+        } finally {
+            @unlink($marcador);
+        }
+        $this->assertFileDoesNotExist($marcador);
+    }
+
     public function test_accion_senuelo_devuelve_la_salida_generada_sin_ejecutar_el_comando(): void
     {
         $generada = "uid=33(www-data) gid=33(www-data) groups=33(www-data)\n";
